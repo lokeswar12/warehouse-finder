@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Warehouse Finder CRM</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <h1>Warehouse Finder CRM</h1>
+    <div id="user-box" hidden>
+      <span>Signed in as <strong id="current-user"></strong></span>
+      <button id="logout-button" type="button">Logout</button>
+    </div>
+  </header>
+
+  <p id="message" role="status" aria-live="polite"></p>
+
+  <main>
+    <section id="login-view" hidden aria-labelledby="login-title">
+      <h2 id="login-title">Log in</h2>
+      <form id="login-form" class="card narrow">
+        <label>Username <input name="username" autocomplete="username" required maxlength="64"></label>
+        <label>Password <input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
+        <button type="submit">Log in</button>
+      </form>
+    </section>
+
+    <section id="app-view" hidden>
+      <nav class="tabs" role="tablist">
+        <button type="button" role="tab" data-tab="warehouses" aria-selected="true">Warehouses</button>
+        <button type="button" role="tab" data-tab="contacts" aria-selected="false">Contacts</button>
+        <button type="button" role="tab" data-tab="searches" aria-selected="false">Search</button>
+      </nav>
+
+      <section id="tab-warehouses" role="tabpanel">
+        <form id="warehouse-filters" class="filters">
+          <label>Status
+            <select name="status">
+              <option value="">Any</option>
+              <option value="unverified">Unverified</option>
+              <option value="verified">Verified</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </label>
+          <label>City <input name="city" maxlength="120"></label>
+          <button type="submit">Filter</button>
+        </form>
+        <div class="split">
+          <div>
+            <table id="warehouse-table">
+              <thead><tr><th>Name</th><th>City</th><th>Status</th><th>Confidence</th><th>Source</th><th>Date found</th></tr></thead>
+              <tbody></tbody>
+            </table>
+            <div class="pager" data-pager="warehouses">
+              <button type="button" data-step="-1">Previous</button>
+              <span class="page-label"></span>
+              <button type="button" data-step="1">Next</button>
+            </div>
+          </div>
+          <aside id="warehouse-detail" class="card" hidden aria-label="Warehouse detail"></aside>
+        </div>
+      </section>
+
+      <section id="tab-contacts" role="tabpanel" hidden>
+        <form id="contact-filters" class="filters">
+          <label>Warehouse
+            <select name="warehouse_id"><option value="">All warehouses</option></select>
+          </label>
+          <button type="submit">Filter</button>
+        </form>
+        <table id="contact-table">
+          <thead><tr><th>Name</th><th>Company</th><th>Role</th><th>Phone</th><th>Email</th><th>Source</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div class="pager" data-pager="contacts">
+          <button type="button" data-step="-1">Previous</button>
+          <span class="page-label"></span>
+          <button type="button" data-step="1">Next</button>
+        </div>
+      </section>
+
+      <section id="tab-searches" role="tabpanel" hidden>
+        <form id="search-form" class="filters">
+          <label>Query <input name="query" required maxlength="300" placeholder="warehouses for rent"></label>
+          <label>Area <input name="area" maxlength="200" placeholder="Bhiwandi"></label>
+          <button type="submit">Start search</button>
+        </form>
+        <h2>Recent searches <button id="refresh-searches" type="button">Refresh</button></h2>
+        <table id="search-table">
+          <thead><tr><th>Query</th><th>Area</th><th>Status</th><th>Results</th><th>Started</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </section>
+    </section>
+  </main>
+
+  <footer>
+    <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer" target="_blank">© OpenStreetMap contributors</a>
+  </footer>
+</body>
+</html>

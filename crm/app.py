@@ -24,11 +24,13 @@ import logging
 import os
 import uuid
 from collections.abc import Iterator
+from pathlib import Path
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request, Response, status
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -73,6 +75,16 @@ logger = logging.getLogger("crm")
 APP_DATABASE_USER = "crm_app"
 DEFAULT_PORT = 8080
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+STATIC_DIRECTORY = Path(__file__).parent / "static"
+# Sent on every response, pages and API alike. No inline scripts or styles are allowed.
+SECURITY_HEADERS = {
+    "Content-Security-Policy": (
+        "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; "
+        "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+    ),
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+}
 
 PageLimit = Annotated[int, Query(ge=1, le=MAXIMUM_PAGE_SIZE)]
 PageOffset = Annotated[int, Query(ge=0, le=MAXIMUM_OFFSET)]
@@ -126,6 +138,12 @@ def create_app(
             logger.warning("Refused request with unexpected Host header on %s", request.url.path)
             return JSONResponse(status_code=status.HTTP_400_BAD_REQUEST, content={"detail": "Invalid Host header"})
         return await call_next(request)
+
+    @application.middleware("http")
+    async def add_security_headers(request: Request, call_next):
+        response = await call_next(request)
+        response.headers.update(SECURITY_HEADERS)
+        return response
 
     @application.exception_handler(Exception)
     async def unexpected_error(request: Request, error: Exception) -> JSONResponse:
@@ -318,4 +336,11 @@ def create_app(
         return SearchRunResponse.model_validate(search_run)
 
     application.include_router(protected)
+
+    # The screens are public files; every call they make goes through the login check above.
+    @application.get("/", include_in_schema=False)
+    def index_page():
+        return FileResponse(STATIC_DIRECTORY / "index.html")
+
+    application.mount("/static", StaticFiles(directory=STATIC_DIRECTORY), name="static")
     return application

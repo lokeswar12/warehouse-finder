@@ -79,6 +79,8 @@ Principle names steer an agent mid-task, e.g. "fix root causes", "prove it works
 - Auth: `POST /login` sets an HttpOnly, Secure, SameSite=Strict cookie and returns `csrf_token`. Every other route needs the cookie (401). Every POST also needs header `X-CSRF-Token` (403). `GET /session` returns the token again. No CORS.
 - The audit actor is the logged-in username. Request bodies reject an `actor` field (422).
 - Reviews load the row with `find_for_update` (SELECT ... FOR UPDATE), so simultaneous reviews apply once.
+- Screens: `crm/static` (plain HTML, CSS, JS; served at `/`). Untrusted text goes in via `textContent` only; links only for http(s) URLs. Every response carries the CSP, nosniff and no-referrer headers; no inline scripts or styles (`tests/test_crm_screens.py`).
+- Browser test: `tests/test_crm_browser.py` drives the installed Microsoft Edge through Playwright (`channel="msedge"`); never run `playwright install`.
 - Failed logins are limited per username (5) and per client (20) in 15 minutes, in memory (429). Single-process only.
 - Every change commits once together with its `audit_log` row. Audit details and logs carry ids, statuses and actors only, never phone or email.
 - Query code goes in `database/repositories/`, never in `crm/`.

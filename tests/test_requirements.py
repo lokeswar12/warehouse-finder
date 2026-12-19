@@ -6,7 +6,7 @@ from packaging.utils import canonicalize_name
 from tests.test_code_style import PROJECT_ROOT
 
 EXACT_PIN = re.compile(r"^(?P<name>[A-Za-z0-9_.-]+)==(?P<version>[A-Za-z0-9_.+-]+)$")
-TEST_ONLY = {"pytest", "httpx2"}
+TEST_ONLY = {"pytest", "httpx2", "playwright"}
 
 
 def pinned_names(file_name: str) -> set[str]:
