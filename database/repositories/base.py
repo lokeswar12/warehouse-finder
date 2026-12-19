@@ -25,6 +25,13 @@ class Repository[ModelType: DeclarativeBase]:
             logger.debug("%s with key %s not found", self.model_name, primary_key)
         return record
 
+    def find_for_update(self, primary_key: Any) -> ModelType | None:
+        """Load and row-lock (SELECT ... FOR UPDATE) until the transaction ends."""
+        record = self.session.get(self.model, primary_key, with_for_update=True)
+        if record is None:
+            logger.debug("%s with key %s not found", self.model_name, primary_key)
+        return record
+
     def list(self, limit: int = 100, offset: int = 0) -> list[ModelType]:
         primary_key_columns = self.model.__mapper__.primary_key
         statement = (

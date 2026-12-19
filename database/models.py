@@ -13,6 +13,7 @@ from decimal import Decimal
 
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -188,3 +189,43 @@ class AuditLog(Base):
     details: Mapped[dict | None] = mapped_column(JSONB)
 
     __table_args__ = (Index("ix_audit_log_entity", "entity", "entity_id"),)
+
+
+class User(Base):
+    """A person who can log in to the CRM. Only an argon2 hash of the password is stored."""
+
+    __tablename__ = "users"
+
+    user_id: Mapped[uuid.UUID] = uuid_primary_key()
+    username: Mapped[str] = mapped_column(String(64), nullable=False)
+    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
+    created_at: Mapped[datetime] = created_at_column()
+
+    __table_args__ = (
+        UniqueConstraint("username", name="uq_users_username"),
+        CheckConstraint("username ~ '^[a-z0-9_.-]{3,64}$'", name="username_format"),
+        CheckConstraint("password_hash ~ '^[$]argon2id[$]'", name="password_is_argon2"),
+    )
+
+
+class LoginSession(Base):
+    """A logged-in browser. Only a SHA-256 hash of the cookie token is stored."""
+
+    __tablename__ = "login_sessions"
+
+    session_id: Mapped[uuid.UUID] = uuid_primary_key()
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey(f"{SCHEMA}.users.user_id", ondelete="CASCADE"), nullable=False
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    csrf_token: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = created_at_column()
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    user: Mapped[User] = relationship()
+
+    __table_args__ = (
+        UniqueConstraint("token_hash", name="uq_login_sessions_token_hash"),
+        Index("ix_login_sessions_user_id", "user_id"),
+    )

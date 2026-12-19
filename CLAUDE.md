@@ -67,8 +67,24 @@ Principle names steer an agent mid-task, e.g. "fix root causes", "prove it works
 - Primary keys are named after their table: `search_run_id`, `warehouse_id`, `contact_id`, `audit_log_id`.
 - Repositories never commit. The caller owns the transaction: `with session_factory().begin() as session:`.
 - Both URLs live in `.env`. Migrations connect with `DATABASE_ADMIN_URL` (crm_owner). The app connects with `DATABASE_URL` (crm_app). Check both with `python database/check_connection.py`.
-- Tests: put `TEST_DATABASE_URL` (crm_owner) and `TEST_APP_DATABASE_URL` (crm_app) in `.env`, both pointing at `wh_finder_test` (create it with `database/00_bootstrap_test.sql`), then run `python -m pytest -q -rs`. `tests/conftest.py` loads `.env` and refuses to start if either URL names another database. `test_migrations.py` fails if a model has no matching migration; `test_app_permissions.py` checks what crm_app may and may not do.
+- Tests: put `TEST_DATABASE_URL` (crm_owner) and `TEST_APP_DATABASE_URL` (crm_app) in `.env`, both pointing at `wh_finder_test` (create it with `database/00_bootstrap_test.sql`), install `python -m pip install -r requirements-dev.txt`, then run `python -m pytest -q -rs`. `tests/conftest.py` loads `.env` and refuses to start if either URL names another database. `test_migrations.py` fails if a model has no matching migration; `test_app_permissions.py` checks what crm_app may and may not do.
 - This machine blocks SQLAlchemy's compiled extension. Set `DISABLE_SQLALCHEMY_CEXT_RUNTIME=1`.
+
+## CRM API
+
+- FastAPI app in `crm/app.py` (`create_app`), request/response shapes in `crm/schemas.py`, review rules in `crm/review.py`.
+- Run: `python -m crm` (binds 127.0.0.1 on `CRM_PORT`, default 8080). With uvicorn directly, `--port` must equal `CRM_PORT`: any Host header other than `127.0.0.1:<CRM_PORT>` or `localhost:<CRM_PORT>` gets 400. Docs at `/docs`.
+- Connects only as crm_app via `DATABASE_URL`; startup fails for any other login.
+- Users: `python -m crm.users create <username>` (connects as crm_owner, prompts for the password). crm_app can only read `app.users`.
+- Auth: `POST /login` sets an HttpOnly, Secure, SameSite=Strict cookie and returns `csrf_token`. Every other route needs the cookie (401). Every POST also needs header `X-CSRF-Token` (403). `GET /session` returns the token again. No CORS.
+- The audit actor is the logged-in username. Request bodies reject an `actor` field (422).
+- Reviews load the row with `find_for_update` (SELECT ... FOR UPDATE), so simultaneous reviews apply once.
+- Failed logins are limited per username (5) and per client (20) in 15 minutes, in memory (429). Single-process only.
+- Every change commits once together with its `audit_log` row. Audit details and logs carry ids, statuses and actors only, never phone or email.
+- Query code goes in `database/repositories/`, never in `crm/`.
+- Sessions run in UTC, so every timestamp the API returns ends in `Z`.
+
+- Packages: `requirements.txt` holds runtime pins, `requirements-dev.txt` adds test tools. Exact versions only (`tests/test_requirements.py`).
 
 ## Code style
 
