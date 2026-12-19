@@ -67,7 +67,7 @@ Principle names steer an agent mid-task, e.g. "fix root causes", "prove it works
 - Primary keys are named after their table: `search_run_id`, `warehouse_id`, `contact_id`, `audit_log_id`.
 - Repositories never commit. The caller owns the transaction: `with session_factory().begin() as session:`.
 - Both URLs live in `.env`. Migrations connect with `DATABASE_ADMIN_URL` (crm_owner). The app connects with `DATABASE_URL` (crm_app). Check both with `python database/check_connection.py`.
-- Tests: `TEST_DATABASE_URL=<crm_owner URL of a scratch db> TEST_APP_DATABASE_URL=<crm_app URL of the same db> pytest tests`. `test_app_permissions.py` checks what crm_app may and may not do. `test_migrations.py` fails if a model has no matching migration.
+- Tests: put `TEST_DATABASE_URL` (crm_owner) and `TEST_APP_DATABASE_URL` (crm_app) in `.env`, both pointing at `wh_finder_test` (create it with `database/00_bootstrap_test.sql`), then run `python -m pytest -q -rs`. `tests/conftest.py` loads `.env` and refuses to start if either URL names another database. `test_migrations.py` fails if a model has no matching migration; `test_app_permissions.py` checks what crm_app may and may not do.
 - This machine blocks SQLAlchemy's compiled extension. Set `DISABLE_SQLALCHEMY_CEXT_RUNTIME=1`.
 
 ## Code style
@@ -80,7 +80,6 @@ Principle names steer an agent mid-task, e.g. "fix root causes", "prove it works
 ## Safety
 
 - Never commit `.env` or secrets (`.gitignore` covers them).
-- `python -m scripts.qualify_leads` sends live WhatsApp messages and has no dry run. Agents and any verification skill must run it only against a scratch/dev `DATABASE_URL`, never production.
 
 ## Guide
 
