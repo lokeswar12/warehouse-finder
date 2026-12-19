@@ -1,0 +1,15 @@
+﻿alembic==1.20.1
+colorama==0.4.6
+iniconfig==2.3.1
+Mako==1.4.3
+MarkupSafe==3.0.4
+packaging==26.4
+pluggy==1.7.0
+psycopg==3.3.10
+psycopg-binary==3.3.10
+Pygments==2.21.0
+pytest==9.2.0
+python-dotenv==1.2.4
+SQLAlchemy==2.1.10
+typing_extensions==4.16.0
+tzdata==2026.6
